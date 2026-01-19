@@ -1,0 +1,542 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fórmula A-Z: Simulador de Flujo Único</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2ECC71;
+            --secondary: #1A2B48;
+            --text: #4B5563;
+            --bg: #F3F4F6;
+            --white: #FFFFFF;
+            --accent: #3498DB;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--secondary);
+            overflow: hidden;
+        }
+
+        .deck {
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 80px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease-out;
+            background: var(--white);
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Navegación */
+        .controls {
+            position: fixed;
+            bottom: 30px;
+            right: 40px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .nav-btn:hover { background: var(--primary); transform: scale(1.1); }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: rgba(0,0,0,0.05);
+            z-index: 101;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .slide-number {
+            position: fixed;
+            bottom: 30px;
+            left: 40px;
+            font-family: 'Montserrat';
+            font-weight: 800;
+            opacity: 0.5;
+        }
+
+        /* UI */
+        h1, h2, h3 { font-family: 'Montserrat', sans-serif; text-transform: uppercase; }
+        .title-xl { font-size: clamp(40px, 8vw, 80px); letter-spacing: -4px; margin-bottom: 20px; text-align: center; }
+        .slide-title { font-size: 36px; margin-bottom: 30px; width: 100%; border-left: 10px solid var(--primary); padding-left: 20px; }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .card {
+            background: var(--bg);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .input-box {
+            width: 100%;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            padding: 15px;
+            font-family: inherit;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .input-box:focus { border-color: var(--primary); outline: none; }
+
+        .btn-action {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .btn-action:hover { filter: brightness(1.1); }
+
+        .simulator-area {
+            background: var(--secondary);
+            color: white;
+            padding: 30px;
+            border-radius: 24px;
+        }
+
+        input[type=range] { width: 100%; accent-color: var(--primary); margin-top: 10px; }
+
+        .range-label { display: flex; justify-content: space-between; font-size: 12px; text-transform: uppercase; font-weight: bold; color: #94a3b8; }
+
+        .result-panel {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border-left: 4px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="slide-number" id="slideNumber">01 / 12</div>
+
+    <div class="controls">
+        <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)" disabled><i class="fas fa-chevron-left"></i></button>
+        <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <div class="deck">
+        
+        <!-- Slide 1: Portada -->
+        <div class="slide active" id="slide1">
+            <h1 class="title-xl">FÓRMULA A-Z</h1>
+            <p style="font-size: 24px; color: var(--primary);">Simulador Interactivo de Flujo Único</p>
+            <p style="margin-top: 40px; opacity: 0.5; text-transform: uppercase; letter-spacing: 2px; font-size: 12px;">Desarrolla tu propia estrategia paso a paso</p>
+        </div>
+
+        <!-- Slide 2: Generador de Validación -->
+        <div class="slide" id="slide2">
+            <h2 class="slide-title">A: Validación (No adivines)</h2>
+            <div class="content-grid">
+                <div class="card">
+                    <h4 class="mb-4 font-bold">Define tu hipótesis de mercado:</h4>
+                    <input type="text" id="valNicho" class="input-box" placeholder="¿Quién es tu cliente? (Ej: Dueños de gatos)">
+                    <input type="text" id="valProblema" class="input-box" placeholder="¿Qué problema tienen? (Ej: Los muebles arañados)">
+                    <input type="text" id="valSolucion" class="input-box" placeholder="¿Tu solución? (Ej: Rascador de diseño)">
+                    <button class="btn-action" onclick="buildScript()">Crear Guion de Validación</button>
+                </div>
+                <div id="scriptOutput" class="card" style="display: none; border-left: 5px solid var(--primary);">
+                    <h5 class="font-bold mb-2">Tu Guion Estratégico:</h5>
+                    <p id="builtScript" class="italic text-gray-700"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Simulador Financiero -->
+        <div class="slide" id="slide3">
+            <h2 class="slide-title">Motor de Crecimiento</h2>
+            <div class="content-grid">
+                <div class="simulator-area">
+                    <div class="mb-6">
+                        <div class="range-label"><span>Ganancia por Cliente (LTV)</span><span id="txtLtv">$100</span></div>
+                        <input type="range" id="ltvSlider" min="10" max="500" value="100" oninput="updateSim()">
+                    </div>
+                    <div class="mb-6">
+                        <div class="range-label"><span>Costo de Adquisición (CPA)</span><span id="txtCpa">$30</span></div>
+                        <input type="range" id="cpaSlider" min="5" max="200" value="30" oninput="updateSim()">
+                    </div>
+                    <div class="result-panel">
+                        <h4 id="simStatus" class="font-bold text-lg">Cargando...</h4>
+                        <p id="simAdvice" class="text-sm opacity-80 mt-1"></p>
+                    </div>
+                </div>
+                <div style="height: 350px;"><canvas id="growthChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Perfil de Avatar -->
+        <div class="slide" id="slide4">
+            <h2 class="slide-title">B: Tu Cliente Ideal</h2>
+            <div class="content-grid">
+                <div class="card">
+                    <h4 class="font-bold mb-4">Construye tu Avatar:</h4>
+                    <input type="text" id="avNombre" class="input-box" placeholder="Nombre ficticio (Ej: Sofía la estresada)">
+                    <textarea id="avDeseo" class="input-box" style="height: 100px" placeholder="¿Cuál es su mayor deseo profundo?"></textarea>
+                    <button class="btn-action" onclick="saveAvatar()">Guardar Perfil</button>
+                </div>
+                <div id="avatarResult" class="card" style="text-align: center; display: none;">
+                    <div style="width: 150px; height: 150px; background: #ddd; border-radius: 50%; margin: 0 auto 20px;"></div>
+                    <h4 id="resNombre" class="font-bold text-xl"></h4>
+                    <p id="resDeseo" class="italic mt-4"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Editor de 2 Segundos -->
+        <div class="slide" id="slide5">
+            <h2 class="slide-title">C: La Regla de los 2 Segundos</h2>
+            <div class="content-grid">
+                <div class="card">
+                    <h4 class="font-bold mb-4">Escribe tu Titular:</h4>
+                    <input type="text" id="copyInput" class="input-box" placeholder="Escribe aquí tu gancho..." oninput="checkCopy()">
+                    <div class="flex gap-2">
+                        <div id="copyLen" class="px-3 py-1 bg-gray-200 rounded text-xs font-bold">0 Caracteres</div>
+                        <div id="copyStatus" class="px-3 py-1 bg-gray-200 rounded text-xs font-bold">Esperando...</div>
+                    </div>
+                </div>
+                <div class="card" style="background: var(--secondary); color: white; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden;">
+                    <h2 id="copyPreview" style="font-size: 40px; text-transform: uppercase;">TU TEXTO AQUÍ</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: MVP Checklist -->
+        <div class="slide" id="slide6">
+            <h2 class="slide-title">Crear el MVP</h2>
+            <div class="content-grid" style="grid-template-columns: 1fr;">
+                <div class="card">
+                    <h4 class="font-bold mb-6">Filtro de Desperdicio (Muda): ¿Es esto realmente necesario?</h4>
+                    <div class="space-y-4">
+                        <label class="flex items-center gap-4 cursor-pointer p-4 bg-white rounded-xl border-2 border-transparent hover:border-primary transition">
+                            <input type="checkbox" class="w-6 h-6"> <span>¿Puedo venderlo sin haberlo fabricado aún?</span>
+                        </label>
+                        <label class="flex items-center gap-4 cursor-pointer p-4 bg-white rounded-xl border-2 border-transparent hover:border-primary transition">
+                            <input type="checkbox" class="w-6 h-6"> <span>¿Este elemento ayuda a obtener una venta o un dato?</span>
+                        </label>
+                        <label class="flex items-center gap-4 cursor-pointer p-4 bg-white rounded-xl border-2 border-transparent hover:border-primary transition">
+                            <input type="checkbox" class="w-6 h-6"> <span>¿Es la forma más rápida de aprender algo del cliente?</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Simulador de Embudo -->
+        <div class="slide" id="slide7">
+            <h2 class="slide-title">D: Indicadores Accionables</h2>
+            <div class="content-grid">
+                <div class="simulator-area">
+                    <div class="mb-6">
+                        <div class="range-label"><span>Visitantes Diarios</span><span id="txtVis">1000</span></div>
+                        <input type="range" id="visSlider" min="100" max="10000" step="100" value="1000" oninput="updateFunnel()">
+                    </div>
+                    <div class="mb-6">
+                        <div class="range-label"><span>Tasa de Conversión (%)</span><span id="txtConv">2.5%</span></div>
+                        <input type="range" id="convSlider" min="0.1" max="10" step="0.1" value="2.5" oninput="updateFunnel()">
+                    </div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div class="text-xs uppercase font-bold text-gray-400">Ventas Estimadas / Mes</div>
+                    <div id="funnelResult" class="text-7xl font-bold text-primary mt-4">750</div>
+                    <p class="text-sm text-gray-500 mt-4">Calculado sobre 30 días de tráfico constante.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: Gráfico de Conocimiento -->
+        <div class="slide" id="slide8">
+            <h2 class="slide-title">E: Conocimiento Validado</h2>
+            <div style="width: 80%; height: 400px;">
+                <canvas id="knowledgeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Slide 9: Decision Matrix -->
+        <div class="slide" id="slide9">
+            <h2 class="slide-title">F: Momento de Decisión</h2>
+            <div class="content-grid">
+                <div class="card border-t-8 border-yellow-500">
+                    <h3 class="font-bold mb-4">¿Cuándo Pivotar?</h3>
+                    <ul class="text-sm space-y-2">
+                        <li>• El CPA es mayor al LTV persistentemente.</li>
+                        <li>• El feedback del cliente es: "No lo necesito".</li>
+                        <li>• Las métricas están estancadas tras 3 cambios.</li>
+                    </ul>
+                </div>
+                <div class="card border-t-8 border-primary">
+                    <h3 class="font-bold mb-4">¿Cuándo Perseverar?</h3>
+                    <ul class="text-sm space-y-2">
+                        <li>• Los clientes preguntan "cómo puedo pagar".</li>
+                        <li>• El CPA baja con cada optimización.</li>
+                        <li>• Tienes flujo de caja positivo.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Automatización -->
+        <div class="slide" id="slide10">
+            <h2 class="slide-title">G: Automatización con IA</h2>
+            <div class="content-grid" style="grid-template-columns: 1fr;">
+                <div class="card" style="text-align: center;">
+                    <i class="fas fa-robot fa-6x text-primary mb-6"></i>
+                    <h4 class="font-bold">Una vez que el flujo es estable...</h4>
+                    <p class="max-w-xl mx-auto">La automatización no es para empezar, es para escalar. No automatices el caos; automatiza procesos que ya funcionan manualmente.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 11: Calculadora de Riesgo (Final) -->
+        <div class="slide" id="slide11">
+            <h2 class="slide-title">Tablero de Control Estratégico</h2>
+            <div class="content-grid">
+                <div class="card">
+                    <h4 class="font-bold mb-4">Estado de tu Proyecto:</h4>
+                    <select id="stateSelect" class="input-box" onchange="calcRisk()">
+                        <option value="0">Tengo una idea (Sin validar)</option>
+                        <option value="1">Tengo un MVP (Probando)</option>
+                        <option value="2">Tengo ventas (Validado)</option>
+                        <option value="3">Quiero escalar (Optimizado)</option>
+                    </select>
+                    <div id="riskMeter" class="w-full h-4 bg-gray-200 rounded-full mt-6 overflow-hidden">
+                        <div id="riskLevel" class="h-full bg-red-500" style="width: 90%"></div>
+                    </div>
+                </div>
+                <div class="card" id="riskAdvice">
+                    <h4 class="font-bold text-red-500">ALTO RIESGO</h4>
+                    <p class="text-sm mt-2">Estás en la fase más peligrosa. No inviertas capital grande hasta que el CPA sea menor al LTV.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 12: Cierre -->
+        <div class="slide" id="slide12" style="background: var(--secondary); color: white;">
+            <h1 class="title-xl">HUMAN PREMIUM</h1>
+            <p class="text-2xl text-primary font-bold">Z: El Factor Humano es tu Diferencial</p>
+            <p class="max-w-2xl text-center mt-6 opacity-80">El éxito en 2026 no vendrá solo de la eficiencia, sino de tu capacidad para conectar emocionalmente mientras la tecnología gestiona el flujo.</p>
+            <button onclick="location.reload()" class="btn-action mt-10">Reiniciar Sistema</button>
+        </div>
+
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 12;
+        let growthChart, knowledgeChart;
+
+        // Navegación
+        function changeSlide(direction) {
+            const next = currentSlide + direction;
+            if (next < 1 || next > totalSlides) return;
+            document.querySelector(`.slide:nth-child(${currentSlide})`).classList.remove('active');
+            document.querySelector(`.slide:nth-child(${next})`).classList.add('active');
+            currentSlide = next;
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('progressBar').style.width = `${((currentSlide - 1) / (totalSlides - 1)) * 100}%`;
+            document.getElementById('slideNumber').innerText = `${currentSlide.toString().padStart(2,'0')} / ${totalSlides}`;
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+            
+            if(currentSlide === 3) initGrowthChart();
+            if(currentSlide === 8) initKnowledgeChart();
+        }
+
+        // Slide 2: Guion
+        function buildScript() {
+            const nicho = document.getElementById('valNicho').value || "...";
+            const prob = document.getElementById('valProblema').value || "...";
+            const sol = document.getElementById('valSolucion').value || "...";
+            const output = `¿Sabías que muchos ${nicho} sufren porque ${prob}? Hoy te presento cómo ${sol} es la solución definitiva que elimina este problema de raíz.`;
+            document.getElementById('builtScript').innerText = output;
+            document.getElementById('scriptOutput').style.display = 'block';
+        }
+
+        // Slide 3: Simulador Financiero
+        function updateSim() {
+            const ltv = document.getElementById('ltvSlider').value;
+            const cpa = document.getElementById('cpaSlider').value;
+            document.getElementById('txtLtv').innerText = `$${ltv}`;
+            document.getElementById('txtCpa').innerText = `$${cpa}`;
+            
+            const ratio = ltv / cpa;
+            const status = document.getElementById('simStatus');
+            const advice = document.getElementById('simAdvice');
+            
+            if(ratio >= 3) {
+                status.innerText = "🚀 MODELO ESCALABLE";
+                status.className = "font-bold text-lg text-green-400";
+                advice.innerText = "Tienes un margen sano para invertir en publicidad agresiva.";
+            } else if(ratio > 1) {
+                status.innerText = "⚠️ MODELO FRÁGIL";
+                status.className = "font-bold text-lg text-yellow-400";
+                advice.innerText = "Estás ganando dinero, pero cualquier error en el CPA te dejará en pérdidas.";
+            } else {
+                status.innerText = "🛑 MODELO QUEBRADO";
+                status.className = "font-bold text-lg text-red-500";
+                advice.innerText = "Estás perdiendo dinero por cada cliente. PIVOTA de inmediato.";
+            }
+
+            if(growthChart) {
+                growthChart.data.datasets[0].data = [cpa, ltv];
+                growthChart.update('none');
+            }
+        }
+
+        function initGrowthChart() {
+            if(growthChart) return;
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            growthChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Costo Adquisición', 'Ganancia Cliente'],
+                    datasets: [{ data: [30, 100], backgroundColor: ['#E74C3C', '#2ECC71'], borderRadius: 10 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            updateSim();
+        }
+
+        // Slide 4: Avatar
+        function saveAvatar() {
+            const nom = document.getElementById('avNombre').value;
+            const des = document.getElementById('avDeseo').value;
+            document.getElementById('resNombre').innerText = nom;
+            document.getElementById('resDeseo').innerText = `"${des}"`;
+            document.getElementById('avatarResult').style.display = 'block';
+        }
+
+        // Slide 5: Copy Editor
+        function checkCopy() {
+            const text = document.getElementById('copyInput').value;
+            const len = text.length;
+            document.getElementById('copyPreview').innerText = text || "TU TEXTO AQUÍ";
+            document.getElementById('copyLen').innerText = `${len} Caracteres`;
+            
+            const status = document.getElementById('copyStatus');
+            if(len === 0) { status.innerText = "Esperando..."; status.className = "px-3 py-1 bg-gray-200 rounded text-xs font-bold"; }
+            else if(len < 40) { status.innerText = "Óptimo (Sistema 1)"; status.className = "px-3 py-1 bg-green-500 text-white rounded text-xs font-bold"; }
+            else { status.innerText = "Demasiado largo"; status.className = "px-3 py-1 bg-red-500 text-white rounded text-xs font-bold"; }
+        }
+
+        // Slide 7: Embudo
+        function updateFunnel() {
+            const vis = document.getElementById('visSlider').value;
+            const conv = document.getElementById('convSlider').value;
+            document.getElementById('txtVis').innerText = vis;
+            document.getElementById('txtConv').innerText = `${conv}%`;
+            document.getElementById('funnelResult').innerText = Math.round(vis * (conv / 100) * 30);
+        }
+
+        // Slide 8: Knowledge
+        function initKnowledgeChart() {
+            if(knowledgeChart) return;
+            const ctx = document.getElementById('knowledgeChart').getContext('2d');
+            knowledgeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'],
+                    datasets: [{ label: 'Conocimiento Validado', data: [10, 40, 35, 90], borderColor: '#2ECC71', tension: 0.4, fill: true, backgroundColor: 'rgba(46, 204, 113, 0.1)' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // Slide 11: Riesgo
+        function calcRisk() {
+            const val = parseInt(document.getElementById('stateSelect').value);
+            const level = document.getElementById('riskLevel');
+            const advice = document.getElementById('riskAdvice');
+            
+            const configs = [
+                { width: '90%', color: 'bg-red-500', title: 'ALTO RIESGO', p: 'Fase de hipótesis. No inviertas capital grande aún.' },
+                { width: '60%', color: 'bg-yellow-500', title: 'RIESGO MEDIO', p: 'Validando el producto. Enfócate en el feedback real.' },
+                { width: '30%', color: 'bg-green-500', title: 'RIESGO BAJO', p: 'Tracción inicial. Es hora de optimizar procesos.' },
+                { width: '10%', color: 'bg-blue-500', title: 'RIESGO MÍNIMO', p: 'Modelo validado. El enfoque ahora es la automatización.' }
+            ];
+
+            level.style.width = configs[val].width;
+            level.className = `h-full ${configs[val].color} transition-all duration-500`;
+            advice.innerHTML = `<h4 class="font-bold uppercase" style="color: ${val === 3 ? '#3498DB' : configs[val].color.includes('red') ? '#E74C3C' : '#F1C40F'}">${configs[val].title}</h4><p class="text-sm mt-2">${configs[val].p}</p>`;
+        }
+
+        // Key Listeners
+        window.addEventListener('keydown', e => { if(e.key === 'ArrowRight') changeSlide(1); if(e.key === 'ArrowLeft') changeSlide(-1); });
+
+        updateUI();
+    </script>
+</body>
+</html>
